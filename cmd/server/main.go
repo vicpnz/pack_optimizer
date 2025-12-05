@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"net/http"
+	"packop/internal/pack_optimizer"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -26,7 +27,42 @@ func main() {
 		})
 	})
 
-	// Start server
+	// calculate endpoint
+	e.POST("/api/calculate", func(c echo.Context) error {
+		var req struct {
+			Items     int   `json:"items"`
+			PackSizes []int `json:"pack_sizes"`
+		}
+
+		if err := c.Bind(&req); err != nil {
+			return c.JSON(http.StatusBadRequest, map[string]string{
+				"error": "Invalid request format",
+			})
+		}
+
+		// basic validation
+		if req.Items <= 0 {
+			return c.JSON(http.StatusBadRequest, map[string]string{
+				"error": "Items must be greater than 0",
+			})
+		}
+
+		if len(req.PackSizes) == 0 {
+			return c.JSON(http.StatusBadRequest, map[string]string{
+				"error": "Pack sizes cannot be empty",
+			})
+		}
+
+		// calculate optimal packs
+		result := pack_optimizer.Calculate(req.Items, req.PackSizes)
+
+		// return response
+		return c.JSON(http.StatusOK, map[string]interface{}{
+			"packs": result,
+		})
+	})
+
+	// start server
 	port := ":8080"
 	fmt.Printf("Server started, port: %s\n", port)
 	if err := e.Start(port); err != nil && err != http.ErrServerClosed {
