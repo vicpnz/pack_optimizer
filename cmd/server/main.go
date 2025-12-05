@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"net/http"
+	"packop/internal/limiter"
 	"packop/internal/pack_optimizer"
 	"time"
 
@@ -14,9 +15,12 @@ import (
 func main() {
 	e := echo.New()
 
-	// create optimizer instance once at startup
-	// with some default pack sizes
+	// create optimizer default pack sizes
 	defaultPackSizes := []int{250, 500, 1000, 2000, 5000}
+
+	// create concurrency limiter (max 5 concurrent calculations)
+	// TODO make this configurable via env variable
+	calcLimiter := limiter.New(5)
 
 	e.GET("/api/health", func(c echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]interface{}{
@@ -33,6 +37,15 @@ func main() {
 
 	// calculate endpoint
 	e.POST("/api/calculate", func(c echo.Context) error {
+		// try to acquire a calculation slot (wait up to 3 seconds)
+		if err := calcLimiter.Acquire(3 * time.Second); err != nil {
+			return c.JSON(http.StatusServiceUnavailable, map[string]string{
+				"error": "Server busy processing calculations, please retry in a moment",
+			})
+		}
+		// Always release the slot when done (even if error occurs)
+		defer calcLimiter.Release()
+
 		var req struct {
 			Items     int   `json:"items"`
 			PackSizes []int `json:"pack_sizes"`
