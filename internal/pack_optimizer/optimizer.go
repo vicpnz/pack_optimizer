@@ -4,36 +4,39 @@ import "sort"
 
 const MaxSafeMemorySlots = 100_000
 
-// Calculate the optimal pack combination for a given item count
-func Calculate(itemsCount int, packs []int) map[int]int {
-	if itemsCount <= 0 {
-		return make(map[int]int)
+// NewOptimizer creates a new optimizer instance
+func NewOptimizer(packs []int) *Optimizer {
+	if len(packs) == 0 {
+		return nil
 	}
 
-	sort.Ints(packs)
+	// make a copy of the original packs slice and sort it
+	packsCopy := make([]int, len(packs))
+	copy(packsCopy, packs)
+	sort.Ints(packsCopy)
 
-	minPack := packs[0]
-	maxPack := packs[len(packs)-1]
+	minPack := packsCopy[0]
+	maxPack := packsCopy[len(packsCopy)-1]
 
+	// calculate threshold and limit
 	threshold := minPack * maxPack
 	if threshold > MaxSafeMemorySlots {
 		threshold = MaxSafeMemorySlots
 	}
-
 	limit := threshold + maxPack
 
 	// initialize DP arrays
 	minPacks := make([]int, limit+1)
 	lastPack := make([]int, limit+1)
 
+	// build lookup tables
 	for i := range minPacks {
 		minPacks[i] = -1
 	}
 	minPacks[0] = 0
 
-	// build lookup tables
 	for i := minPack; i < len(minPacks); i++ {
-		for _, pack := range packs {
+		for _, pack := range packsCopy {
 			if i >= pack && minPacks[i-pack] >= 0 {
 				newCount := minPacks[i-pack] + 1
 				if minPacks[i] == -1 || newCount < minPacks[i] {
@@ -44,35 +47,52 @@ func Calculate(itemsCount int, packs []int) map[int]int {
 		}
 	}
 
-	// identify bulk packs
-	bulkCount := 0
-	remaining := itemsCount
-	if itemsCount > threshold {
-		bulkCount = (itemsCount - threshold) / maxPack
-		remaining = itemsCount - (bulkCount * maxPack)
+	return &Optimizer{
+		packs:     packsCopy,
+		minPack:   minPack,
+		maxPack:   maxPack,
+		threshold: threshold,
+		limit:     limit,
+		minPacks:  minPacks,
+		lastPack:  lastPack,
+	}
+}
+
+// Calculate the optimal pack combination for a given item count
+func (o *Optimizer) Calculate(itemsCount int) map[int]int {
+	if itemsCount <= 0 {
+		return make(map[int]int)
 	}
 
-	// find optimal combination for remaining quantity
+	// Separate bulk packs from remainder
+	bulkCount := 0
+	remaining := itemsCount
+	if itemsCount > o.threshold {
+		bulkCount = (itemsCount - o.threshold) / o.maxPack
+		remaining = itemsCount - (bulkCount * o.maxPack)
+	}
+
+	// Find optimal combination for the remaining quantity
 	optimalTarget := remaining
-	for target := remaining; target <= limit; target++ {
-		if minPacks[target] >= 0 {
+	for target := remaining; target <= o.limit; target++ {
+		if o.minPacks[target] >= 0 {
 			optimalTarget = target
 			break
 		}
 	}
 
-	// reconstruct
+	// Reconstruct pack combination
 	packCounts := make(map[int]int)
 	current := optimalTarget
 	for current > 0 {
-		pack := lastPack[current]
+		pack := o.lastPack[current]
 		packCounts[pack]++
 		current -= pack
 	}
 
-	// add bulk packs
+	// Add bulk packs to the result
 	if bulkCount > 0 {
-		packCounts[maxPack] += bulkCount
+		packCounts[o.maxPack] += bulkCount
 	}
 
 	return packCounts

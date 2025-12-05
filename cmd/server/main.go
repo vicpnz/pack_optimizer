@@ -14,6 +14,10 @@ import (
 func main() {
 	e := echo.New()
 
+	// create optimizer instance once at startup
+	// with some default pack sizes
+	defaultPackSizes := []int{250, 500, 1000, 2000, 5000}
+
 	e.GET("/api/health", func(c echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]interface{}{
 			"status":    "ok",
@@ -53,8 +57,21 @@ func main() {
 			})
 		}
 
+		// use request packs data, or default if not provided
+		packSizes := req.PackSizes
+		if len(packSizes) == 0 {
+			packSizes = defaultPackSizes
+		}
+
+		optimizer := pack_optimizer.NewOptimizer(packSizes)
+		if optimizer == nil {
+			return c.JSON(http.StatusBadRequest, map[string]string{
+				"error": "Invalid pack sizes",
+			})
+		}
+
 		// calculate optimal packs
-		result := pack_optimizer.Calculate(req.Items, req.PackSizes)
+		result := optimizer.Calculate(req.Items)
 
 		// return response
 		return c.JSON(http.StatusOK, map[string]interface{}{
