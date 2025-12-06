@@ -1,35 +1,46 @@
 package main
 
 import (
-	"fmt"
 	"net/http"
+	"packop/internal/config"
 	"packop/internal/handler"
 	"packop/internal/limiter"
+	"packop/internal/logger"
 
 	"github.com/labstack/echo/v4"
 )
 
 func main() {
-	e := echo.New()
+	// load configuration from .env and environment
+	cfg := config.Load()
+	logger.Init(cfg.LogEnabled)
 
-	// create optimizer default pack sizes
-	defaultPackSizes := []int{250, 500, 1000, 2000, 5000}
+	e := echo.New()
+	// disable Echo's default logger
+	e.HideBanner = true
+	e.HidePort = true
 
 	// create concurrency limiter (max 5 concurrent calculations)
 	// TODO make this configurable via env variable
-	calcLimiter := limiter.New(5)
+	calcLimiter := limiter.New(cfg.MaxConcurrent)
 
 	// create handler with dependencies
-	h := handler.New(calcLimiter, defaultPackSizes)
+	h := handler.New(calcLimiter, cfg.DefaultPackSizes)
+
+	// add logging middleware
+	e.Use(handler.LoggingMiddleware)
 
 	// register routes
 	e.GET("/api/health", h.Health)
 	e.POST("/api/calculate", h.Calculate)
 
 	// start server
-	port := ":8080"
-	fmt.Printf("Server started, port: %s\n", port)
+	port := ":" + cfg.Port
+	logger.Info("=== Server Starting ===")
+	logger.Info("Listening on port %s", port)
+
 	if err := e.Start(port); err != nil && err != http.ErrServerClosed {
-		e.Logger.Fatal("Server failed to start: ", err)
+		logger.Error("Server failed to start: %v", err)
+		e.Logger.Fatal(err)
 	}
 }
