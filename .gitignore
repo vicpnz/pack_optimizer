@@ -1,1 +1,7 @@
+# Environment files
 .env
+.env.*
+
+# IDE/editor files
+.vscode/
+.idea/
