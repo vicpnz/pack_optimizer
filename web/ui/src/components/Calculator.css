@@ -1,0 +1,67 @@
+/* File: web/ui/src/components/Calculator.css */
+
+.calculator {
+  background: #f8f9fa;
+  padding: 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.calculator h2 {
+  margin-top: 0;
+  color: #333;
+}
+
+.calculator-input {
+  margin-bottom: 15px;
+}
+
+.calculator-input label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: #555;
+}
+
+.calculator-input input {
+  width: 100%;
+  padding: 10px;
+  border: 2px solid #ddd;
+  border-radius: 6px;
+  font-size: 16px;
+}
+
+.calculator-input input:focus {
+  outline: none;
+  border-color: #007bff;
+}
+
+.error-message {
+  background: #f8d7da;
+  color: #721c24;
+  padding: 10px;
+  border-radius: 6px;
+  margin-bottom: 15px;
+  border: 1px solid #f5c6cb;
+}
+
+.calculate-btn {
+  width: 100%;
+  background: #007bff;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.calculate-btn:hover:not(:disabled) {
+  background: #0056b3;
+}
+
+.calculate-btn:disabled {
+  background: #6c757d;
+  cursor: not-allowed;
+}

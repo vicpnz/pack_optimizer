@@ -8,6 +8,7 @@ import (
 	"packop/internal/logger"
 
 	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v4/middleware"
 )
 
 func main() {
@@ -29,6 +30,13 @@ func main() {
 
 	// add logging middleware
 	e.Use(handler.LoggingMiddleware)
+
+	// Add CORS middleware (add this after creating Echo instance)
+	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
+		AllowOrigins: []string{"http://localhost:3000"},
+		AllowMethods: []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete},
+		AllowHeaders: []string{echo.HeaderOrigin, echo.HeaderContentType, echo.HeaderAccept},
+	}))
 
 	// register routes
 	e.GET("/api/health", h.Health)
